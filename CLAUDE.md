@@ -14,5 +14,8 @@
 6. Fases, cutscenes e história bem contada.
 7. Qualidade alta: testar antes de entregar; nada de placeholder sem avisar.
 
+## Repositórios
+- Todo repositório de jogo da Uchihadam Production no GitHub é **público** (conta `uchihadam3`).
+
 ## Engine
 - Jogos novos "de verdade": Godot 4.
