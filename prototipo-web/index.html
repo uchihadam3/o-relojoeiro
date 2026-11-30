@@ -1,0 +1,297 @@
+<meta charset="utf-8">
+<title>O Relojoeiro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500;1,6..96,700&family=Barlow+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: neo-noir action film, hushed and expensive, loud only in the fight
+   IDEA a watchmaker-assassin; time itself is the weapon (bullet-time = winding the clock)
+   PICTURE the live 3D club fight fills the whole screen; everything else is a thin overlay
+   COLOUR near-black ground, bone white ink, brass gold #d9a441 for time/ammo, blood red #c0182b for danger, neon magenta/cyan only inside the world
+   TYPE Bodoni Moda italic for titles and subtitles + Barlow Condensed for HUD and menus
+   LAYOUT full-bleed canvas; menu bottom-left on laptop, bottom stack on phone; touch sticks in thumb zones */
+:root{color-scheme:dark;--bg:#050507;--ink:#ece6da;--dim:#8d877c;--gold:#d9a441;--red:#c0182b;--line:rgba(236,230,218,.16)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.4 "Barlow Condensed",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.layer{position:fixed;inset:0;pointer-events:none}
+.layer.on{pointer-events:auto}
+.fade{transition:opacity .9s ease}
+.hide{opacity:0!important;pointer-events:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+/* installer */
+#installer{display:grid;place-items:center;background:radial-gradient(ellipse at 30% 40%,#17110a 0%,#050507 65%);overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) max(5vw,16px) max(16px,env(safe-area-inset-bottom))}
+#installer .ib{display:grid;grid-template-columns:minmax(0,auto) minmax(0,420px);gap:clamp(20px,5vw,64px);align-items:center;width:min(100%,860px)}
+#iDial{position:relative;width:clamp(150px,26vw,260px);aspect-ratio:1}
+#iDial svg{position:absolute;inset:0;width:100%;height:100%}
+#iArc{transition:stroke-dashoffset .35s ease}
+#iPct{position:absolute;inset:0;display:grid;place-items:center;font-family:"Bodoni Moda",serif;font-style:italic;font-size:clamp(30px,5vw,52px);font-variant-numeric:tabular-nums}
+#installer .logo{font-size:clamp(34px,4.6vw,52px)}
+#installer .logo .o{font-size:.42em;text-align:left;letter-spacing:.4em}
+.iver{color:var(--dim);font-size:15px;margin:6px 0 16px}
+#iSteps{list-style:none;margin:0 0 16px;padding:0;font-size:17px;line-height:1.35}
+#iSteps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding:5px 0;color:var(--dim);border-top:1px solid var(--line)}
+#iSteps li:first-child{border-top:0}
+#iSteps li::before{content:"";width:12px;height:12px;margin-top:5px;border-radius:50%;border:1.5px solid var(--dim)}
+#iSteps li.run{color:var(--ink)}
+#iSteps li.run::before{border-color:var(--gold);border-top-color:transparent;animation:spin .7s linear infinite}
+#iSteps li.ok{color:var(--ink)}
+#iSteps li.ok::before{background:var(--gold);border-color:var(--gold)}
+#iSteps li.warn::before{background:#7a5a20;border-color:#7a5a20}
+#iSteps li small{display:block;color:var(--dim);font-size:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;margin:4px 10px 4px 0;font-size:20px;font-weight:600;letter-spacing:.04em;background:var(--gold);color:#150f05;border-radius:2px}
+.ibtn:hover,.ibtn:focus-visible{background:#ecbd62;outline:none}
+.ibtn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.ibtn.ghost:hover{border-color:var(--ink)}
+#iNote{color:var(--dim);font-size:15px;margin-top:10px;max-width:44ch}
+@media (max-width:640px),(max-height:520px){#installer .ib{grid-template-columns:minmax(0,1fr);justify-items:start;gap:14px}#iDial{width:120px}#iSteps{font-size:15px}#iSteps li{padding:3px 0}#iSteps li small{display:none}}
+@media (max-height:520px) and (min-width:641px){#installer .ib{grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:start}}
+/* boot */
+#boot{display:grid;place-items:center;background:#000;text-align:center;padding:24px}
+#boot .tap{font-size:clamp(20px,3vw,28px);letter-spacing:.08em;animation:pulse 2.2s ease-in-out infinite}
+#boot small{display:block;margin-top:14px;color:var(--dim);font-size:15px;letter-spacing:.02em}
+@keyframes pulse{50%{opacity:.35}}
+/* studio */
+#studio{display:grid;place-items:center;background:#000}
+#studio .wrap{text-align:center;opacity:0;transform:scale(.96);transition:opacity 1.2s,transform 4s cubic-bezier(.2,.7,.2,1)}
+#studio.play .wrap{opacity:1;transform:scale(1)}
+#studio .studiologo{width:min(78vw,460px,calc(72vh * 1.29));height:auto;display:block;margin:0 auto}
+#studio .n2{font-family:"Bodoni Moda",serif;font-style:italic;font-size:clamp(16px,2vw,22px);color:var(--dim);margin-top:14px;opacity:0;transition:opacity 1s 1.6s}
+#studio.play .n2{opacity:1}
+#studio .bar{height:1px;width:0;margin:10px auto 0;background:linear-gradient(90deg,transparent,var(--red),transparent);transition:width 2.4s .4s ease}
+#studio.play .bar{width:min(60vw,520px)}
+/* title card */
+#titlecard{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,#14100a 0%,#000 70%)}
+#titlecard .wrap{text-align:center;opacity:0;transition:opacity 1.4s}
+#titlecard.play .wrap{opacity:1}
+.logo{font-family:"Bodoni Moda",serif;font-style:italic;font-weight:700;line-height:.95;letter-spacing:-.02em}
+.logo .o{display:block;font-size:.34em;font-style:normal;font-weight:500;letter-spacing:.5em;margin-right:-.5em;color:var(--gold)}
+#titlecard .logo{font-size:clamp(58px,12vw,150px)}
+#titlecard .tag{font-family:"Bodoni Moda",serif;font-style:italic;color:var(--dim);font-size:clamp(16px,2vw,22px);margin-top:18px}
+#dial{width:clamp(220px,34vw,420px);height:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.22}
+#dial .hand{transform-origin:100px 100px;animation:sweep 6s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+/* menu */
+#menu{display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(5vw,20px,env(safe-area-inset-left)) calc(max(6vh,24px) + env(safe-area-inset-bottom)) max(5vw,20px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 45%,transparent 70%),linear-gradient(0deg,rgba(0,0,0,.7),transparent 50%)}
+#menu .logo{font-size:clamp(52px,8vw,104px);margin-bottom:6px}
+#menu .tag{font-family:"Bodoni Moda",serif;font-style:italic;color:var(--dim);font-size:18px;margin-bottom:clamp(18px,4vh,40px)}
+.mi{display:flex;align-items:baseline;gap:14px;padding:7px 0;font-size:clamp(22px,2.6vw,30px);font-weight:600;color:var(--dim);text-align:left;transition:color .2s,transform .2s;min-height:44px}
+.mi:hover,.mi:focus-visible,.mi.sel{color:var(--ink);transform:translateX(6px);outline:none}
+.mi:disabled{opacity:.35;transform:none;cursor:default}
+.mi .v{font-size:.62em;font-weight:500;color:var(--gold)}
+.mi .k{font-size:.6em;font-weight:500;color:var(--dim)}
+#menu .foot{margin-top:clamp(14px,3vh,28px);color:var(--dim);font-size:14px;max-width:44ch}
+#menu .foot b{color:var(--ink);font-weight:600}
+/* cinematic */
+.lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height 1.1s cubic-bezier(.6,0,.2,1);z-index:5}
+#lbT{top:0}#lbB{bottom:0}
+body.cine #lbT,body.cine #lbB{height:12vh}
+#sub{position:fixed;left:50%;bottom:calc(12vh + 22px);transform:translateX(-50%);width:min(88vw,820px);text-align:center;font-family:"Bodoni Moda",serif;font-size:clamp(18px,2.2vw,26px);line-height:1.35;text-shadow:0 2px 12px #000,0 0 2px #000;opacity:0;transition:opacity .5s;z-index:6}
+#sub.on{opacity:1}
+#sub .who{display:block;font-family:"Barlow Condensed",sans-serif;font-size:.62em;letter-spacing:.12em;color:var(--gold);margin-bottom:4px}
+#skip{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(12vh - 46px);z-index:7;font-size:16px;color:var(--dim);padding:10px 14px;letter-spacing:.06em}
+#skip .ring{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--dim);vertical-align:-2px;margin-right:8px;background:conic-gradient(var(--ink) calc(var(--p,0)*1turn),transparent 0)}
+#chapter{position:fixed;left:max(6vw,24px);top:calc(12vh + 28px);z-index:6;opacity:0;transition:opacity 1s}
+#chapter.on{opacity:1}
+#chapter .a{font-size:15px;letter-spacing:.18em;color:var(--gold)}
+#chapter .b{font-family:"Bodoni Moda",serif;font-style:italic;font-size:clamp(30px,4vw,48px);line-height:1}
+/* hud */
+#hud{z-index:3}
+#obj{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));font-size:15px;color:var(--dim);letter-spacing:.04em;text-shadow:0 1px 6px #000}
+#obj b{color:var(--ink);font-weight:600}
+#pauseBtn{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:44px;height:44px;pointer-events:auto;opacity:.7}
+#pauseBtn::before,#pauseBtn::after{content:"";position:absolute;top:14px;width:4px;height:16px;background:var(--ink);border-radius:1px}
+#pauseBtn::before{left:16px}#pauseBtn::after{right:16px}
+#feed{position:fixed;left:50%;bottom:calc(16vh + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;pointer-events:none}
+.fd{font-weight:700;font-size:clamp(18px,2vw,24px);letter-spacing:.1em;color:var(--ink);text-shadow:0 2px 10px #000;animation:fd 1.4s ease forwards;white-space:nowrap}
+.fd.g{color:var(--gold)}.fd.r{color:#ff5a6a}
+@keyframes fd{0%{opacity:0;transform:translateY(8px) scale(1.15)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+#combo{position:fixed;right:max(22px,env(safe-area-inset-right));top:40%;text-align:right;opacity:0;transition:opacity .3s;text-shadow:0 2px 10px #000}
+#combo.on{opacity:1}
+#combo .x{font-family:"Bodoni Moda",serif;font-style:italic;font-size:44px;line-height:1;color:var(--gold)}
+#combo .l{font-size:13px;letter-spacing:.2em;color:var(--dim)}
+#dmg{position:fixed;inset:0;pointer-events:none}
+.dm{position:absolute;left:50%;top:50%;width:90px;height:220px;margin:-110px 0 0 -45px;border-right:4px solid rgba(255,40,50,.9);border-radius:50%;filter:blur(1px);animation:dm .8s ease-out forwards}
+@keyframes dm{from{opacity:1}to{opacity:0}}
+#help{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font-size:15px;color:var(--dim);line-height:1.6;text-shadow:0 1px 6px #000;transition:opacity 1.5s}
+#help b{color:var(--ink);font-weight:600;margin-right:4px}
+#help div span{margin-right:14px}
+#camTag{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);font-size:15px;letter-spacing:.08em;color:var(--gold);opacity:0;transition:opacity .4s;text-shadow:0 1px 6px #000;white-space:nowrap}
+#camTag.on{opacity:1}
+/* touch */
+#touch{z-index:4;display:none}
+body.touch.playing #touch{display:block}
+body.touch #help{display:none}
+.stick{position:fixed;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:1.5px solid rgba(236,230,218,.22);background:radial-gradient(circle,rgba(255,255,255,.05),transparent 70%);opacity:0;transition:opacity .15s;pointer-events:none}
+.stick.on{opacity:1}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(236,230,218,.2);border:1.5px solid rgba(236,230,218,.5)}
+#stickR{border-color:rgba(217,164,65,.35)}
+#stickR i{background:rgba(217,164,65,.22);border-color:rgba(217,164,65,.7)}
+.tb{position:fixed;pointer-events:auto;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--ink);background:rgba(10,10,14,.42);border:1.5px solid rgba(236,230,218,.28);backdrop-filter:blur(2px)}
+.tb:active,.tb.dn{background:rgba(236,230,218,.25)}
+#bFu{width:80px;height:80px;white-space:nowrap;font-size:14px!important;right:calc(max(18px,env(safe-area-inset-right)) + 150px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 26px);font-size:15px}
+#bFu.ready{border-color:var(--ink);box-shadow:0 0 0 4px rgba(236,230,218,.15),0 0 24px rgba(236,230,218,.35)}
+#bRoll{width:60px;height:60px;right:calc(max(18px,env(safe-area-inset-right)) + 176px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 118px)}
+#bTime{width:56px;height:56px;right:calc(max(18px,env(safe-area-inset-right)) + 96px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 150px);border-color:rgba(217,164,65,.5);color:var(--gold)}
+#bTime.full{box-shadow:0 0 20px rgba(217,164,65,.5)}
+#aimZone{position:fixed;right:0;bottom:0;width:50%;height:100%;pointer-events:none}
+/* panels */
+.panel{display:grid;place-items:center;background:rgba(3,3,5,.72);backdrop-filter:blur(3px);z-index:8;padding:24px}
+.panel .box{width:min(92vw,520px)}
+.panel h2{font-family:"Bodoni Moda",serif;font-style:italic;font-weight:500;font-size:clamp(38px,6vw,60px);line-height:1;margin:0 0 18px}
+.panel h2.red{color:#ff4b5c}
+.panel p{color:var(--dim);margin:0 0 16px;font-size:17px}
+.stats{display:grid;grid-template-columns:1fr auto;gap:6px 24px;margin:0 0 22px;font-size:19px}
+.stats span:nth-child(odd){color:var(--dim)}
+.stats span:nth-child(even){font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.grade{font-family:"Bodoni Moda",serif;font-style:italic;font-size:88px;line-height:.8;color:var(--gold);float:right;margin:-6px 0 0 16px}
+#portrait{position:fixed;left:50%;bottom:calc(30% + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:15px;color:var(--dim);background:rgba(0,0,0,.55);padding:8px 14px;border-radius:20px;white-space:nowrap;display:none;z-index:9}
+@media (orientation:portrait) and (pointer:coarse){#portrait.show{display:block}}
+@media (max-width:640px){#menu{background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.5) 60%,transparent 100%)}#help{display:none}}
+@media (max-height:480px){#menu .tag{margin-bottom:10px}.mi{padding:3px 0;min-height:36px;font-size:22px}#menu .logo{font-size:48px}#menu .foot{display:none}}
+@media (prefers-reduced-motion:reduce){#boot .tap,#dial .hand{animation:none}}
+</style>
+
+<canvas id="gl"></canvas>
+
+<div id="installer" class="layer hide fade">
+  <div class="ib">
+    <div id="iDial">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(236,230,218,.12)" stroke-width="6"/>
+        <circle id="iArc" cx="100" cy="100" r="88" fill="none" stroke="#d9a441" stroke-width="6" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="553" stroke-dashoffset="553"/>
+        <g id="iTicks"></g>
+        <line id="iHand" x1="100" y1="100" x2="100" y2="30" stroke="#c0182b" stroke-width="2" style="transform-origin:100px 100px;transition:transform .35s ease"/>
+        <circle cx="100" cy="100" r="4" fill="#c0182b"/>
+      </svg>
+      <div id="iPct">0%</div>
+    </div>
+    <div>
+      <div class="logo"><span class="o">O</span>Relojoeiro</div>
+      <div class="iver">Instalador · versão 1.0 · Uchihadam Production</div>
+      <ol id="iSteps"></ol>
+      <div id="iBtns">
+        <button class="ibtn" id="iStart">Instalar</button>
+        <button class="ibtn hide" id="iPlay" hidden>Jogar</button>
+        <button class="ibtn ghost" id="iDevice" hidden>Instalar no aparelho</button>
+      </div>
+      <div id="iNote">O jogo precisa ser instalado antes de jogar. Leva poucos segundos e ocupa cerca de 2 MB.</div>
+    </div>
+  </div>
+</div>
+
+<div id="boot" class="layer on fade">
+  <div><div class="tap" id="tapTxt">Clique para começar</div><small>Use fones de ouvido</small></div>
+</div>
+
+<div id="studio" class="layer hide fade">
+  <div class="wrap">
+    <img class="studiologo" src="logo-uchihadam.webp" alt="Uchihadam Production">
+    <div class="bar"></div>
+    <div class="n2">apresenta</div>
+  </div>
+</div>
+
+<div id="titlecard" class="layer hide fade">
+  <svg id="dial" viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="96" fill="none" stroke="#d9a441" stroke-width="1"/>
+    <g id="ticks"></g>
+    <line class="hand" x1="100" y1="100" x2="100" y2="14" stroke="#d9a441" stroke-width="1.5"/>
+  </svg>
+  <div class="wrap">
+    <div class="logo"><span class="o">O</span>Relojoeiro</div>
+    <div class="tag">Ele consertava o tempo. Agora vai pará-lo.</div>
+  </div>
+</div>
+
+<div id="menu" class="layer hide fade">
+  <div class="logo"><span class="o" style="text-align:left;letter-spacing:.4em">O</span>Relojoeiro</div>
+  <div class="tag">Ato I · Clube Hélio — demo de combate</div>
+  <button class="mi" id="mPlay">Novo jogo</button>
+  <button class="mi" id="mCont" disabled>Continuar <span class="k" id="mContInfo"></span></button>
+  <button class="mi" id="mCam">Câmera <span class="v" id="mCamV"></span></button>
+  <button class="mi" id="mQual">Qualidade <span class="v" id="mQualV"></span></button>
+  <button class="mi" id="mUninst">Desinstalar <span class="k" id="mUninstV"></span></button>
+  <div class="foot" id="mFoot"></div>
+</div>
+
+<div id="lbT" class="lb"></div><div id="lbB" class="lb"></div>
+<div id="sub"></div>
+<div id="chapter"><div class="a" id="chA"></div><div class="b" id="chB"></div></div>
+<button id="skip" class="hide"><span class="ring"></span>Segure para pular</button>
+
+<div id="hud" class="layer hide">
+  <div id="obj"></div>
+  <div id="camTag"></div>
+  <div id="combo"><div class="x" id="comboX">×2</div><div class="l">SEQUÊNCIA</div></div>
+  <div id="feed"></div>
+  <div id="dmg"></div>
+  <div id="help">
+    <div><span><b>WASD</b>mover</span><span><b>Mouse</b>mirar</span><span><b>Clique</b>atirar</span></div>
+    <div><span><b>F</b> ou <b>botão direito</b> gun-fu: golpe + tiro à queima-roupa</span><span><b>Espaço</b>rolar</span></div>
+    <div><span><b>Q</b>tempo lento</span><span><b>R</b>recarregar</span><span><b>C</b>trocar câmera</span><span><b>Esc</b>pausa</span></div>
+  </div>
+  <button id="pauseBtn" aria-label="Pausar"></button>
+</div>
+
+<div id="touch" class="layer">
+  <div id="stickL" class="stick"><i></i></div>
+  <div id="stickR" class="stick"><i></i></div>
+  <button class="tb" id="bFu">GUN-FU</button>
+  <button class="tb" id="bRoll">ROLAR</button>
+  <button class="tb" id="bTime">TEMPO</button>
+</div>
+<div id="portrait">Gire o celular para jogar melhor</div>
+
+<div id="pause" class="layer panel hide fade">
+  <div class="box">
+    <h2>Pausa</h2>
+    <button class="mi" id="pResume">Continuar</button>
+    <button class="mi" id="pCam">Câmera <span class="v" id="pCamV"></span></button>
+    <button class="mi" id="pRestart">Reiniciar do checkpoint</button>
+    <button class="mi" id="pMenu">Salvar e voltar ao menu</button>
+  </div>
+</div>
+
+<div id="dead" class="layer panel hide fade">
+  <div class="box">
+    <h2 class="red">O tempo parou.</h2>
+    <p id="deadTxt">Para você, desta vez.</p>
+    <button class="mi" id="dRetry">Tentar de novo do checkpoint</button>
+    <button class="mi" id="dMenu">Voltar ao menu</button>
+  </div>
+</div>
+
+<div id="result" class="layer panel hide fade">
+  <div class="box">
+    <div class="grade" id="rGrade">S</div>
+    <h2>Ato I concluído</h2>
+    <p>O Clube Hélio está em silêncio. A Mesa vai ouvir isso.</p>
+    <div class="stats" id="rStats"></div>
+    <button class="mi" id="rAgain">Jogar de novo</button>
+    <button class="mi" id="rMenu">Voltar ao menu</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/game.js"></script>
+<script src="js/installer.js"></script>
