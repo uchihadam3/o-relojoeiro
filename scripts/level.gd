@@ -134,6 +134,11 @@ func _environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.05
+	if OS.has_feature("mobile"):
+		env.volumetric_fog_enabled = false
+		env.ssr_enabled = false
+		env.ssao_enabled = false
+		env.ambient_light_energy = 1.45
 	var we = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -174,13 +179,18 @@ func _floor() -> void:
 	nt.noise = fn
 	m.roughness_texture = nt
 	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.43, 0.43, 0.43)
 	var pm = PlaneMesh.new()
-	pm.size = Vector2(70, 50)
-	var fl = MeshInstance3D.new()
-	fl.mesh = pm
-	fl.material_override = m
-	fl.position = Vector3(0, 0, 4)
-	add_child(fl)
+	pm.size = Vector2(10, 10)
+	for ix in 7:
+		for iz in 5:
+			var fl = MeshInstance3D.new()
+			fl.mesh = pm
+			fl.material_override = m
+			fl.position = Vector3(-30 + ix * 10, 0, -16 + iz * 10)
+			add_child(fl)
 	var sb = StaticBody3D.new()
 	sb.collision_mask = 0
 	var cs = CollisionShape3D.new()

@@ -157,7 +157,9 @@ func _inputs() -> void:
 	_act("skip", [_key(KEY_SPACE), _key(KEY_ENTER), _key(KEY_ESCAPE), _mb(MOUSE_BUTTON_LEFT), _jb(JOY_BUTTON_A)])
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		using_mouse = false
+	elif e is InputEventMouseMotion and e.device != -1 and not G.hud.touch.active:
 		using_mouse = true
 	elif e is InputEventJoypadMotion and abs(e.axis_value) > 0.3:
 		using_mouse = false
@@ -167,6 +169,14 @@ func _input(e: InputEvent) -> void:
 func gather_input() -> Dictionary:
 	if test_input != null:
 		return test_input
+	var tc = G.hud.touch
+	if tc.active:
+		var cy0 = cos(cam_yaw)
+		var sy0 = sin(cam_yaw)
+		var tm: Vector2 = tc.move
+		var ta: Vector2 = tc.aim
+		return {"move": Vector2(tm.x * cy0 + tm.y * sy0, -tm.x * sy0 + tm.y * cy0), "aim_stick": Vector2(ta.x * cy0 + ta.y * sy0, -ta.x * sy0 + ta.y * cy0),
+			"aim_mouse": false, "aim_point": Vector3.ZERO, "fire": tc.fire, "roll": tc.take("roll"), "fu": tc.take("fu"), "reload": false, "focus": tc.take("focus")}
 	var mv = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var cy = cos(cam_yaw)
 	var sy = sin(cam_yaw)
@@ -298,6 +308,7 @@ func _on_menu(id: String) -> void:
 func _pause() -> void:
 	if state != "play":
 		return
+	G.hud.touch.reset()
 	state = "pause"
 	_refresh_menu()
 	G.hud.show_only(["pause"])
@@ -1098,6 +1109,8 @@ func _process(_delta: float) -> void:
 	gt += rdt
 	if autotest != "":
 		_autotest(rdt)
+	if G.hud.touch.take("pause") and state == "play":
+		_pause()
 	if Input.is_action_just_pressed("pause"):
 		if state == "play":
 			_pause()
@@ -1142,6 +1155,8 @@ func _process(_delta: float) -> void:
 			_update_rounds(wdt)
 			var ft = finisher_target() if state == "play" and player.fu.is_empty() and player.alive else null
 			bracket.visible = ft != null
+			G.hud.touch.fu_ready = ft != null
+			G.hud.touch.tempo_full = player.tempo >= 1.0
 			if ft:
 				bracket.global_position = ft.global_position + Vector3(0, 0.06, 0)
 				bracket.rotation.y = gt * 2.0
@@ -1239,6 +1254,8 @@ func _at_once(key: String, cond: bool) -> bool:
 
 func _autotest(rdt: float) -> void:
 	at_t += rdt
+	if autotest.ends_with("touch"):
+		G.hud.touch.active = true
 	if autotest.ends_with("pose"):
 		_posetest()
 		return
@@ -1257,7 +1274,8 @@ func _autotest(rdt: float) -> void:
 		var ap: Vector3 = tgt.global_position if tgt else player.global_position + Vector3(2, 0, -6)
 		test_input = {"move": Vector2(0.3, -0.6) if pt < 3.0 else Vector2.ZERO, "aim_stick": Vector2.ZERO, "aim_mouse": true, "aim_point": ap,
 			"fire": pt > 2.0 and pt < 6.0 and fmod(pt, 0.4) < 0.2, "roll": false, "fu": false, "reload": false, "focus": false}
-		if _at_once("play1", pt > 1.5): _shot("10_play")
+		if _at_once("play1", pt > 1.5):
+			_shot("10_play")
 		if _at_once("play2", pt > 4.0): _shot("11_firefight")
 		if pt > 6.5 and not at_flags.has("fu"):
 			var e = null

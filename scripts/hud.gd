@@ -33,6 +33,7 @@ var result_stats: Label
 var dead_text: Label
 var dial: Control
 var mouse_hidden = false
+var touch: Control
 
 func _ready() -> void:
 	layer = 5
@@ -56,6 +57,9 @@ func _ready() -> void:
 	_titlecard()
 	_menu()
 	_panels()
+	touch = preload("res://scripts/touch.gd").new()
+	root.add_child(touch)
+	touch.visible = false
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -498,6 +502,8 @@ func fade_to(a: float, t := 0.4) -> void:
 	tw.tween_property(fade, "color:a", a, t)
 
 func help_visible(on: bool) -> void:
+	if touch.active:
+		help.text = "Analógico esquerdo move  ·  direito mira e atira  ·  GUN-FU perto do inimigo  ·  ROLAR desvia  ·  TEMPO câmera lenta"
 	help.modulate.a = 1.0 if on else 0.0
 	if on:
 		var tw = help.create_tween()
@@ -513,6 +519,7 @@ func _process(delta: float) -> void:
 	if screens.title.visible:
 		dial.queue_redraw()
 	cross_kick = max(0.0, cross_kick - rd * 8.0)
+	touch.visible = screens.hud.visible and touch.active and G.main and G.main.state == "play"
 	var show_cross: bool = screens.hud.visible and G.main and G.main.state == "play" and G.main.using_mouse
 	cross.visible = show_cross
 	if show_cross:
